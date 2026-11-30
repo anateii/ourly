@@ -1,4 +1,5 @@
 import { verifyToken } from "@clerk/backend";
+import process from "process";
 
 // Clerk keeps the session token in the __session cookie on same-origin
 // requests. Plain <img> loads (goal photos) can't send a Bearer header,
@@ -10,9 +11,16 @@ export async function getUserId(req: Request): Promise<string | null> {
   const header = req.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : sessionCookie(req);
   if (!token) return null;
+  console.log("Clerk debug:", {
+  hasSecretKey: !!process.env.CLERK_SECRET_KEY,
+  hasJwtKey: !!process.env.CLERK_JWT_KEY,
+  hasToken: !!token,
+  secretKeyIsTest: process.env.CLERK_SECRET_KEY?.startsWith("sk_test_"),
+});
   try {
     const payload = await verifyToken(token, {
       secretKey: process.env.CLERK_SECRET_KEY!,
+      jwtKey: process.env.CLERK_JWT_KEY,
     });
     return payload.sub;
   } catch (err) {
