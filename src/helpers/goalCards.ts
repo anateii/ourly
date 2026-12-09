@@ -76,6 +76,7 @@ export const cardIcons = Object.fromEntries(cardFormats.map((f) => [f.kind, f.ic
 
 // The banner's colour for a goal that has no photo.
 export const categoryTint: Record<GoalCategory, GoalTint> = {
+  Visit: "rose",
   Travel: "sky",
   Home: "peach",
   Career: "plum",

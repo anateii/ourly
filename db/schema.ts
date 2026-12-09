@@ -29,6 +29,7 @@ export const goalCategoryEnum = pgEnum("goal_category", [
   "career",
   "finance",
   "life",
+  "visit", // a reunion: the next time you see each other
 ]);
 // What kind of event it is. "checkin" is only for the weekly check-in.
 export const eventKindEnum = pgEnum("event_kind", [
@@ -161,6 +162,8 @@ export const goals = pgTable(
     subtitle: text("subtitle"),
     category: goalCategoryEnum("category").notNull().default("life"),
     ownerUserId: text("owner_user_id"), // null = both of you
+    // Visit goals: who travels to the other. null = you meet somewhere (or not set).
+    travellerUserId: text("traveller_user_id"),
     stepsDone: integer("steps_done").notNull().default(0),
     stepsTotal: integer("steps_total").notNull().default(0),
     nextStep: text("next_step"),

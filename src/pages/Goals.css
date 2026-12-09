@@ -96,6 +96,10 @@
   height: 100%;
   object-fit: cover;
 }
+.cat-visit {
+  background: var(--rose-soft);
+  color: var(--rose);
+}
 .cat-travel {
   background: var(--accent-soft);
   color: var(--accent);

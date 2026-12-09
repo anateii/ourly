@@ -3,6 +3,7 @@ import { Check } from "lucide-react";
 import type { Goal, GoalCategory, Person } from "../types";
 import { categoryIcons, type GoalSteps } from "../helpers/goals";
 import { usePeople } from "../helpers/people";
+import { smoothly } from "../helpers/motion";
 import PhotoField from "./PhotoField";
 
 const categories = Object.keys(categoryIcons) as GoalCategory[];
@@ -10,7 +11,10 @@ const categories = Object.keys(categoryIcons) as GoalCategory[];
 type NewGoal = Omit<Goal, "id">;
 // The fields the dialog edits on an existing goal. Steps aren't part of
 // them: they're tasks, saved as soon as they're added or ticked.
-export type GoalEdits = Pick<Goal, "title" | "category" | "owner" | "targetDate" | "image">;
+export type GoalEdits = Pick<
+  Goal,
+  "title" | "category" | "owner" | "traveller" | "targetDate" | "image"
+>;
 
 // Creates a goal, or edits `goal` when one is passed.
 const NewGoalDialog = forwardRef<
@@ -27,11 +31,17 @@ const NewGoalDialog = forwardRef<
   { goal, steps, onCreate, onEdit, onAddStep, onToggleStep },
   ref,
 ) {
-  const { choices, name } = usePeople();
+  const { choices, name, partner } = usePeople();
   const [error, setError] = useState("");
   const [photoBusy, setPhotoBusy] = useState(false);
   // Bumped on every close: the form remounts, dropping unsaved typing and photos.
   const [session, setSession] = useState(0);
+  const formKey = `${goal?.id ?? "new"}-${session}`;
+  // The category picked in this form; a new form starts from the goal's (or Visit).
+  const [picked, setPicked] = useState<{ form: string; category: GoalCategory } | null>(null);
+  const category =
+    picked?.form === formKey ? picked.category : (goal?.category ?? "Visit");
+  const isVisit = category === "Visit";
 
   const close = () => (ref as React.RefObject<HTMLDialogElement | null>).current?.close();
 
@@ -48,8 +58,10 @@ const NewGoalDialog = forwardRef<
     const image = String(data.get("image") ?? "");
     const fields: GoalEdits = {
       title,
-      category: data.get("category") as GoalCategory,
+      category,
       owner: data.get("owner") as Person,
+      // Only a Visit has a traveller; with no partner yet there's no one to travel.
+      traveller: isVisit ? ((data.get("traveller") as Person | null) ?? "Both") : undefined,
       targetDate: targetDate || undefined,
       image: image || undefined,
     };
@@ -73,7 +85,7 @@ const NewGoalDialog = forwardRef<
       }}
     >
       {/* key: a new goal, another goal or a new session remounts the fields with fresh defaults */}
-      <form key={`${goal?.id ?? "new"}-${session}`} onSubmit={submit} noValidate>
+      <form key={formKey} onSubmit={submit} noValidate>
         <div className="dialog-head">
           <h2 id="new-goal-title">{goal ? "Edit goal" : "New goal"}</h2>
         </div>
@@ -102,7 +114,15 @@ const NewGoalDialog = forwardRef<
         <div className="field-row">
           <div className="field">
             <label htmlFor="goal-category">Category</label>
-            <select id="goal-category" name="category" defaultValue={goal?.category ?? "Travel"}>
+            <select
+              id="goal-category"
+              name="category"
+              value={category}
+              onChange={(e) => {
+                const next = e.target.value as GoalCategory;
+                smoothly(() => setPicked({ form: formKey, category: next }));
+              }}
+            >
               {categories.map((c) => (
                 <option key={c}>{c}</option>
               ))}
@@ -120,14 +140,38 @@ const NewGoalDialog = forwardRef<
           </div>
         </div>
 
-        <div className="field">
-          <label htmlFor="goal-date">Target date</label>
-          <input
-            id="goal-date"
-            name="targetDate"
-            type="date"
-            defaultValue={goal?.targetDate}
-          />
+        {/* One date input for every category, so a date typed before switching
+            category is kept. A Visit is about the day you see each other. */}
+        <div className="field-row">
+          <div className="field">
+            <label htmlFor="goal-date">{isVisit ? "When do you see each other?" : "Target date"}</label>
+            <input
+              id="goal-date"
+              name="targetDate"
+              type="date"
+              defaultValue={goal?.targetDate}
+              aria-describedby={isVisit ? "goal-date-hint" : undefined}
+            />
+            {isVisit && (
+              <p id="goal-date-hint" className="field-hint">
+                Home counts down to this day.
+              </p>
+            )}
+          </div>
+          {isVisit && partner && (
+            <div className="field">
+              <label htmlFor="goal-traveller">Who travels?</label>
+              <select id="goal-traveller" name="traveller" defaultValue={goal?.traveller ?? "Both"}>
+                <option value="partner">
+                  {name("partner")} to {name("owner")}
+                </option>
+                <option value="owner">
+                  {name("owner")} to {name("partner")}
+                </option>
+                <option value="Both">We meet somewhere</option>
+              </select>
+            </div>
+          )}
         </div>
 
         {goal ? (

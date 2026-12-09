@@ -1,4 +1,4 @@
-import { Plane, House, Briefcase, PiggyBank, Sparkles } from "lucide-react";
+import { Plane, PlaneLanding, House, Briefcase, PiggyBank, Sparkles } from "lucide-react";
 import type { Goal, GoalCategory, GoalStatus, Person, Task } from "../types";
 import { byDue } from "./tasks";
 
@@ -7,8 +7,9 @@ export interface ApiGoal {
   id: string;
   title: string;
   subtitle: string | null;
-  category: "travel" | "home" | "career" | "finance" | "life";
+  category: "visit" | "travel" | "home" | "career" | "finance" | "life";
   ownerUserId: string | null; // null = both of you
+  travellerUserId: string | null; // Visit goals: who travels; null = you meet somewhere
   stepsDone: number;
   stepsTotal: number;
   nextStep: string | null;
@@ -55,6 +56,7 @@ export const fromApiGoal = (
   subtitle: g.subtitle ?? undefined,
   category: toCategory(g.category),
   owner: toPerson(g.ownerUserId, members),
+  traveller: g.category === "visit" ? toPerson(g.travellerUserId, members) : undefined,
   stepsDone: g.stepsDone,
   stepsTotal: g.stepsTotal,
   nextStep: g.nextStep ?? undefined,
@@ -71,13 +73,17 @@ export const toApiNewGoal = (
   title: g.title,
   category: g.category.toLowerCase(),
   ownerUserId: toUserId(g.owner, members),
+  // Only a Visit has a traveller; any other category clears it.
+  travellerUserId: g.category === "Visit" ? toUserId(g.traveller ?? "Both", members) : null,
   nextStep: g.nextStep,
   targetDate: g.targetDate,
   imageUrl: g.image,
 });
 
 /* Goal logic: categories, steps, status and progress, dates */
+// In the order the New goal dialog lists them: Visit (a reunion) first.
 export const categoryIcons: Record<GoalCategory, typeof Plane> = {
+  Visit: PlaneLanding,
   Travel: Plane,
   Home: House,
   Career: Briefcase,

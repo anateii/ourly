@@ -28,12 +28,17 @@ const parseImage = (v: unknown, spaceId: string): { path: string | null } | { er
     : { error: "imageUrl must be a photo uploaded with /api/photos, or null" };
 };
 
+// A Clerk user id of someone in this space.
+const isSpaceMember = async (spaceId: string, v: unknown): Promise<boolean> =>
+  typeof v === "string" && (await isMember(spaceId, v));
+
 const toClient = (g: typeof goals.$inferSelect) => ({
   id: g.id,
   title: g.name,
   subtitle: g.subtitle,
   category: g.category,
   ownerUserId: g.ownerUserId, // null = both of you
+  travellerUserId: g.travellerUserId, // Visit goals: who travels; null = you meet somewhere
   stepsDone: g.stepsDone,
   stepsTotal: g.stepsTotal,
   nextStep: g.nextStep,
@@ -296,8 +301,8 @@ export async function DELETE(req: Request) {
 }
 
 // Create a goal:
-// { title, category?, ownerUserId?: string | null, nextStep?, targetDate?: "YYYY-MM-DD",
-//   targetCents?, imageUrl?: url from /api/photos }
+// { title, category?, ownerUserId?: string | null, travellerUserId?: string | null,
+//   nextStep?, targetDate?: "YYYY-MM-DD", targetCents?, imageUrl?: url from /api/photos }
 export async function POST(req: Request) {
   const { me, error } = await auth(req);
   if (error) return error;
@@ -327,6 +332,10 @@ export async function POST(req: Request) {
   if (ownerUserId && !(await isMember(me.spaceId, ownerUserId)))
     return json({ error: "Owner must be in your space" }, 400);
 
+  const travellerUserId: unknown = body?.travellerUserId ?? null;
+  if (travellerUserId !== null && !(await isSpaceMember(me.spaceId, travellerUserId)))
+    return json({ error: "Traveller must be in your space" }, 400);
+
   const image = parseImage(body?.imageUrl ?? null, me.spaceId);
   if ("error" in image) return json({ error: image.error }, 400);
 
@@ -337,6 +346,7 @@ export async function POST(req: Request) {
       name: title,
       category,
       ownerUserId,
+      travellerUserId: travellerUserId as string | null, // checked above
       nextStep: nextStep || null,
       stepsTotal: nextStep ? 1 : 0,
       targetDate,
@@ -359,7 +369,8 @@ type GoalInsert = typeof goals.$inferInsert;
 type GoalChanges = { [K in keyof GoalInsert]?: GoalInsert[K] | SQL };
 
 // Update a goal. Every field is optional; only the ones sent change:
-// { id, title?, category?, ownerUserId?: string | null, nextStep?: string | null,
+// { id, title?, category?, ownerUserId?: string | null, travellerUserId?: string | null,
+//   nextStep?: string | null,
 //   targetDate?: "YYYY-MM-DD" | null, imageUrl?: url from /api/photos | null,
 //   featured?: true, completed?: true }
 export async function PATCH(req: Request) {
@@ -397,6 +408,12 @@ export async function PATCH(req: Request) {
     if (owner !== null && (typeof owner !== "string" || !(await isMember(me.spaceId, owner))))
       return json({ error: "Owner must be in your space" }, 400);
     changes.ownerUserId = owner;
+  }
+  if ("travellerUserId" in body) {
+    const traveller: unknown = body.travellerUserId ?? null;
+    if (traveller !== null && !(await isSpaceMember(me.spaceId, traveller)))
+      return json({ error: "Traveller must be in your space" }, 400);
+    changes.travellerUserId = traveller as string | null; // checked above
   }
   if ("nextStep" in body) {
     const nextStep = typeof body.nextStep === "string" ? body.nextStep.trim().slice(0, 120) : "";

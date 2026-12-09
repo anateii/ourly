@@ -44,10 +44,10 @@ export interface Adventure {
   image?: string;
   targetDate?: string;
 }
-export type GoalCategory = "Travel" | "Home" | "Career" | "Finance" | "Life";
+export type GoalCategory = "Visit" | "Travel" | "Home" | "Career" | "Finance" | "Life";
 export type GoalStatus = "In progress" | "Not started" | "Completed";
 // Colours for a goal page's banner, by category, when the goal has no photo.
-export type GoalTint = "sky" | "peach" | "sage" | "plum" | "amber";
+export type GoalTint = "sky" | "peach" | "sage" | "plum" | "amber" | "rose";
 export interface Goal {
   id: string;
   title: string;
@@ -57,6 +57,8 @@ export interface Goal {
   stepsTotal: number;
   nextStep?: string;
   owner: Person;
+  // Visit goals: who travels to the other; "Both" = you meet somewhere.
+  traveller?: Person;
   image?: string;
   targetDate?: string; // "YYYY-MM-DD", drives the countdown on Home
   featured?: boolean; // shown as the "next adventure" card on Home
