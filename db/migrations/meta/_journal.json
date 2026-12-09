@@ -99,6 +99,13 @@
       "when": 1794659024523,
       "tag": "0013_exotic_vision",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796806727259,
+      "tag": "0014_complete_nomad",
+      "breakpoints": true
     }
   ]
 }

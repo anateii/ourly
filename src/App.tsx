@@ -4,7 +4,11 @@ import { smoothly } from "./helpers/motion";
 import { Show, SignIn, useAuth } from "@clerk/react";
 import type { CalendarEvent, Goal, Task } from "./types";
 import Splash from "./components/Splash";
-import SettingsDialog, { type SettingsTab, type SpaceFields } from "./components/SettingsDialog";
+import SettingsDialog, {
+  type ProfileFields,
+  type SettingsTab,
+  type SpaceFields,
+} from "./components/SettingsDialog";
 import Sidebar from "./components/Sidebar";
 import Home from "./pages/Home";
 import Goals from "./pages/Goals";
@@ -393,16 +397,16 @@ export default function App() {
     }
   };
 
-  // Your name as your partner sees it (members list), after Clerk has the new name.
-  const saveName = async (displayName: string) => {
+  // You as your partner sees you (members list): name (after Clerk has it), city, time zone.
+  const saveProfile = async (fields: ProfileFields) => {
     try {
-      await api("/ourspace", { method: "PATCH", body: JSON.stringify({ type: "member", displayName }) });
-      setMembers((ms) => ms.map((m) => (m.userId === userId ? { ...m, displayName } : m)));
+      await api("/ourspace", { method: "PATCH", body: JSON.stringify({ type: "member", ...fields }) });
+      setMembers((ms) => ms.map((m) => (m.userId === userId ? { ...m, ...fields } : m)));
       setToast({ message: "Profile saved", ok: true });
       return true;
     } catch (err) {
-      console.error("Saving your name failed:", err);
-      setToast({ message: "Couldn't save your name. Try again.", ok: false });
+      console.error("Saving your profile failed:", err);
+      setToast({ message: "Couldn't save your profile. Try again.", ok: false });
       return false;
     }
   };
@@ -821,7 +825,7 @@ export default function App() {
             members={members}
             myUserId={userId}
             onSaveSpace={saveSpace}
-            onSaveName={saveName}
+            onSaveProfile={saveProfile}
             onInvite={createInvite}
           />
           <main id="main" className="main">
