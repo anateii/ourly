@@ -23,6 +23,8 @@ export interface ApiGoal {
 export interface ApiMember {
   userId: string;
   displayName: string | null;
+  homeCity: string | null; // where they live, e.g. "Rome"
+  timeZone: string | null; // IANA name, e.g. "Europe/Rome"
   role: "owner" | "partner";
 }
 

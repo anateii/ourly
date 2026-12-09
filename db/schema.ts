@@ -69,6 +69,8 @@ export const members = pgTable(
     spaceId: spaceId(),
     clerkUserId: text("clerk_user_id").notNull(),
     displayName: text("display_name"),
+    homeCity: text("home_city"), // where they live, e.g. "Rome"
+    timeZone: text("time_zone"), // IANA name, e.g. "Europe/Rome"
     role: roleEnum("role").notNull(),
     // When they last opened Recent activity; newer entries count as new.
     lastSeenActivityAt: timestamp("last_seen_activity_at", { withTimezone: true }),
