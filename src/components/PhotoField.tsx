@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CircleAlert, ImagePlus, LoaderCircle } from "lucide-react";
+import { CircleAlert, ImagePlus, LoaderCircle, Trash2 } from "lucide-react";
 import { useApi } from "../helpers/api";
 import { shrinkImage } from "../helpers/image";
 
@@ -62,62 +62,79 @@ export default function PhotoField({
       <span className="field-label" id="goal-photo-label">
         Photo
       </span>
-      <input
-        id="goal-photo"
-        className="sr-only"
-        type="file"
-        accept="image/*"
-        aria-labelledby="goal-photo-label"
-        aria-describedby={error ? "goal-photo-error" : undefined}
-        disabled={busy}
-        onChange={(e) => {
-          pick(e.target.files?.[0]);
-          e.target.value = ""; // so choosing the same file again still fires
-        }}
-      />
-      <input type="hidden" name="image" value={url ?? ""} />
+      {/* The frame holds the picker and the delete button on top of the photo.
+          The button sits outside the <label> so clicking it doesn't open the picker. */}
+      <div className="photo-frame">
+        <input
+          id="goal-photo"
+          className="sr-only"
+          type="file"
+          accept="image/*"
+          aria-labelledby="goal-photo-label"
+          aria-describedby={error ? "goal-photo-error" : undefined}
+          disabled={busy}
+          onChange={(e) => {
+            pick(e.target.files?.[0]);
+            e.target.value = ""; // so choosing the same file again still fires
+          }}
+        />
+        <input type="hidden" name="image" value={url ?? ""} />
 
-      <label
-        htmlFor="goal-photo"
-        className={`photo-drop${src ? " has-photo" : ""}${dragging ? " dragging" : ""}`}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragging(false);
-          pick(e.dataTransfer.files[0]);
-        }}
-      >
-        {src ? (
-          <img src={src} alt="" />
-        ) : (
-          <span className="photo-empty">
-            <ImagePlus aria-hidden="true" size={26} />
-            <span>Add a photo</span>
-            <span className="photo-empty-hint">Click to choose, or drop one here</span>
-          </span>
-        )}
-        {busy && (
-          <span className="photo-busy" role="status">
-            <LoaderCircle className="spin" aria-hidden="true" size={22} />
-            Uploading…
-          </span>
-        )}
-      </label>
+        <label
+          htmlFor="goal-photo"
+          className={`photo-drop${src ? " has-photo" : ""}${dragging ? " dragging" : ""}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            pick(e.dataTransfer.files[0]);
+          }}
+        >
+          {src ? (
+            <>
+              <img src={src} alt="" />
+              {/* Clicking the photo picks another; this says so on hover, focus and touch. */}
+              {!busy && (
+                <span className="photo-change" aria-hidden="true">
+                  <ImagePlus size={16} /> Change photo
+                </span>
+              )}
+            </>
+          ) : (
+            <span className="photo-empty">
+              <ImagePlus aria-hidden="true" size={26} />
+              <span>Add a photo</span>
+              <span className="photo-empty-hint">Click to choose, or drop one here</span>
+            </span>
+          )}
+          {busy && (
+            <span className="photo-busy" role="status">
+              <LoaderCircle className="spin" aria-hidden="true" size={22} />
+              Uploading…
+            </span>
+          )}
+        </label>
 
-      {src && !busy && (
-        <div className="photo-actions">
-          <label htmlFor="goal-photo" className="btn-secondary">
-            Change photo
-          </label>
-          <button type="button" className="btn-secondary" onClick={() => setUrl(undefined)}>
-            Remove
+        {src && !busy && (
+          <button
+            type="button"
+            className="photo-remove"
+            aria-label="Remove photo"
+            title="Remove photo"
+            onClick={() => {
+              setUrl(undefined);
+              // This button goes away; keep keyboard focus in the field.
+              document.getElementById("goal-photo")?.focus();
+            }}
+          >
+            <Trash2 aria-hidden="true" size={16} />
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
       {error && (
         <p id="goal-photo-error" className="field-error" role="alert">

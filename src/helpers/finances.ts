@@ -226,7 +226,7 @@ export const monthLabel = (month: string) => {
   return monthYear.format(new Date(y, m - 1, 1));
 };
 // Months from `a` to `b` ("YYYY-MM"), counting both: 2026-11 to 2027-01 is 3.
-export const monthsBetween = (a: string, b: string) => {
+const monthsBetween = (a: string, b: string) => {
   const [ay, am] = a.split("-").map(Number);
   const [by, bm] = b.split("-").map(Number);
   return (by - ay) * 12 + (bm - am) + 1;
@@ -241,7 +241,7 @@ export const paidIn = (fundId: string, month: string, contributions: readonly Co
 // The month the target is reached, if you keep to the monthly amount: this
 // month's payment (or what's left of it) first, then one a month after that.
 // Payments only start in the fund's start month. null without a monthly amount.
-export const finishMonth = (left: number, monthly: number, paidThisMonth: number, startDay: string, now = new Date()) => {
+const finishMonth = (left: number, monthly: number, paidThisMonth: number, startDay: string, now = new Date()) => {
   if (left <= 0) return monthKey(now);
   if (!monthly) return null;
   const today = monthKey(now);
@@ -252,7 +252,7 @@ export const finishMonth = (left: number, monthly: number, paidThisMonth: number
 };
 
 // What it takes each month, from this month on, to reach the target by the end day.
-export const neededMonthly = (left: number, endDay: string, startDay: string, now = new Date()) => {
+const neededMonthly = (left: number, endDay: string, startDay: string, now = new Date()) => {
   const today = monthKey(now);
   const first = monthOf(startDay) > today ? monthOf(startDay) : today;
   const months = monthsBetween(first, monthOf(endDay));

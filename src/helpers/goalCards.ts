@@ -11,7 +11,7 @@ import type { GoalCategory, GoalTint } from "../types";
 
 // The cards on a goal's own page, as GET /api/goals?cards=<goalId> returns
 // them (see cardToClient() in api/goals.ts). `data` depends on the kind.
-export interface ChecklistItem {
+interface ChecklistItem {
   id: string;
   text: string;
   done: boolean;
@@ -26,7 +26,7 @@ export interface ChartRow {
   label: string;
   amount: number; // whole euros
 }
-export interface CardEvent {
+interface CardEvent {
   day: string; // "YYYY-MM-DD"
   label: string;
 }
@@ -35,7 +35,7 @@ export interface CardPhoto {
   url: string; // from POST /api/photos
   caption: string;
 }
-export interface JournalEntry {
+interface JournalEntry {
   id: string;
   at: string; // ISO time it was written
   text: string;
