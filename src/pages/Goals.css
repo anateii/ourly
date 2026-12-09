@@ -96,6 +96,10 @@
   height: 100%;
   object-fit: cover;
 }
+.cat-visit {
+  background: var(--rose-soft);
+  color: var(--rose);
+}
 .cat-travel {
   background: var(--accent-soft);
   color: var(--accent);
@@ -250,66 +254,6 @@
 }
 .link-btn:hover {
   text-decoration: underline;
-}
-
-/* Steps in the Edit goal dialog */
-.goal-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.goal-steps-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-.goal-steps-head h3 {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-.goal-steps ul {
-  list-style: none;
-}
-.goal-steps li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line-soft);
-}
-.goal-steps li:last-child {
-  border-bottom: none;
-}
-.goal-steps .check {
-  margin: -10px 0 -10px -10px;
-}
-.goal-step-title {
-  flex: 1;
-  min-width: 0;
-  font-size: 15px;
-  overflow-wrap: anywhere;
-}
-.goal-steps li.done .goal-step-title {
-  color: var(--muted);
-  text-decoration: line-through;
-}
-.step-chip {
-  flex-shrink: 0;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 600;
-}
-.field.goal-step-add {
-  flex-direction: row;
-  gap: 8px;
-}
-.goal-step-add input {
-  flex: 1;
-  min-width: 0;
 }
 
 .goal-next {
@@ -487,13 +431,58 @@
   font-size: 14px;
   font-weight: 600;
 }
-.photo-actions {
-  display: flex;
-  gap: 8px;
+.photo-frame {
+  position: relative;
 }
-.photo-actions .btn-secondary {
+/* On top of a photo, so fixed scrim colours rather than theme tokens. */
+.photo-remove,
+.photo-change {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: rgba(28, 27, 46, 0.62);
+  color: #fff;
+  backdrop-filter: blur(6px);
+}
+.photo-remove {
+  top: 10px;
+  right: 10px;
+  width: 36px;
+  height: 36px;
+  justify-content: center;
+  border-radius: 50%;
   cursor: pointer;
-  font-size: 14px;
+  transition: background var(--dur) var(--ease);
+}
+.photo-remove:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .photo-remove:hover {
+    background: rgba(28, 27, 46, 0.85);
+  }
+}
+.photo-change {
+  left: 10px;
+  bottom: 10px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+/* With a mouse, only while pointing at the photo or focusing the picker. */
+@media (hover: hover) {
+  .photo-change {
+    opacity: 0;
+    transition: opacity var(--dur) var(--ease);
+  }
+  .photo-drop:hover .photo-change,
+  #goal-photo:focus-visible + input + .photo-drop .photo-change {
+    opacity: 1;
+  }
 }
 /* Phones: filters fill the row */
 @media (max-width: 640px) {
