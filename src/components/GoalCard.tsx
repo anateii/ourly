@@ -34,7 +34,6 @@ export default function GoalCard({
   const { name } = usePeople();
   const status = goalStatus(goal, steps);
   const progress = goalProgress(goal, steps);
-  const next = steps?.open[0];
   const Icon = categoryIcons[goal.category];
 
   return (
@@ -67,7 +66,7 @@ export default function GoalCard({
           <GoalMenu
             label={`More options for ${goal.title}`}
             actions={[
-              { label: "Edit goal and steps", onSelect: () => onEdit(goal) },
+              { label: "Edit goal", onSelect: () => onEdit(goal) },
               {
                 label: goal.featured ? "Featured on Home" : "Feature on Home",
                 onSelect: () => onFeature(goal.id),
@@ -107,23 +106,6 @@ export default function GoalCard({
           </div>
           <span>{progress}%</span>
         </div>
-        {steps?.total ? (
-          <p className="goal-steps-line">
-            {steps.done} of {steps.total} steps done
-            {next && (
-              <>
-                {" · Next: "}
-                <span className="goal-next-step">{next.title}</span>
-              </>
-            )}
-          </p>
-        ) : (
-          <p className="goal-steps-line">
-            <button type="button" className="link-btn" onClick={() => onEdit(goal)}>
-              Add the first step
-            </button>
-          </p>
-        )}
         <div className="goal-next">
           <Avatars owner={goal.owner} />
           <p>

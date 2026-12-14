@@ -18,9 +18,17 @@ import { usePeople } from "../helpers/people";
 import { useTheme, type ThemePref } from "../helpers/theme";
 import { frequencies, weekdays, type CheckInEvery, type CheckInSchedule } from "../helpers/checkins";
 import type { ApiMember } from "../helpers/goals";
+import { allZones, cities, myZone, zoneForCity, zoneLabel } from "../helpers/places";
 import "./SettingsDialog.css";
 
 export type SettingsTab = "profile" | "security" | "appearance" | "space" | "partner" | "checkins";
+
+// What you can change about yourself in this space (members row).
+export interface ProfileFields {
+  displayName?: string;
+  homeCity?: string | null;
+  timeZone?: string | null;
+}
 
 export interface SpaceFields {
   name?: string;
@@ -47,7 +55,7 @@ interface Props {
   myUserId: string | null | undefined;
   // Each resolves true once saved; the caller shows the toast.
   onSaveSpace: (fields: SpaceFields) => Promise<boolean>;
-  onSaveName: (displayName: string) => Promise<boolean>;
+  onSaveProfile: (fields: ProfileFields) => Promise<boolean>;
   onInvite: () => Promise<{ code: string; expiresAt: string } | null>;
 }
 
@@ -116,7 +124,12 @@ export default function SettingsDialog(props: Readonly<Props>) {
 function Pane({ which, ...p }: Readonly<Props & { which: SettingsTab }>) {
   switch (which) {
     case "profile":
-      return <ProfilePane onSaveName={p.onSaveName} />;
+      return (
+        <ProfilePane
+          me={p.members.find((m) => m.userId === p.myUserId)}
+          onSaveProfile={p.onSaveProfile}
+        />
+      );
     case "security":
       return <SecurityPane onClose={p.onClose} />;
     case "appearance":
@@ -156,17 +169,36 @@ function SaveButton({ busy, disabled }: Readonly<{ busy: boolean; disabled?: boo
 
 /* Account */
 
-function ProfilePane({ onSaveName }: Readonly<{ onSaveName: Props["onSaveName"] }>) {
+function ProfilePane({
+  me,
+  onSaveProfile,
+}: Readonly<{ me: ApiMember | undefined; onSaveProfile: Props["onSaveProfile"] }>) {
   const { user } = useUser();
   const { partner } = usePeople();
   const [first, setFirst] = useState(user?.firstName ?? "");
   const [last, setLast] = useState(user?.lastName ?? "");
+  // Where you live. The zone starts at this device's until you save one.
+  const savedCity = me?.homeCity ?? "";
+  const savedZone = me?.timeZone ?? null;
+  const [startZone] = useState(() => savedZone ?? myZone());
+  const [city, setCity] = useState(savedCity);
+  const [zone, setZone] = useState(startZone);
+  const [zones] = useState(() => allZones(savedZone, myZone()));
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState(false);
   const [busy, run] = useSave();
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const changed = first.trim() !== (user?.firstName ?? "") || last.trim() !== (user?.lastName ?? "");
+  const nameChanged = first.trim() !== (user?.firstName ?? "") || last.trim() !== (user?.lastName ?? "");
+  const cityChanged = city.trim() !== savedCity;
+  const changed = nameChanged || cityChanged || zone !== startZone;
+
+  // A city from the list fills in its zone; the zone can still be changed after.
+  const pickCity = (value: string) => {
+    setCity(value);
+    const z = zoneForCity(value);
+    if (z) setZone(z);
+  };
 
   const setPhoto = async (file: File | null) => {
     if (!user) return;
@@ -186,14 +218,21 @@ function ProfilePane({ onSaveName }: Readonly<{ onSaveName: Props["onSaveName"] 
     e.preventDefault();
     const firstName = first.trim();
     if (!user || !firstName) return;
+    const fields: ProfileFields = {};
+    if (nameChanged) fields.displayName = firstName;
+    if (cityChanged) fields.homeCity = city.trim() || null;
+    // Also sent when nothing was saved yet, so the first save keeps this device's zone.
+    if (zone !== savedZone) fields.timeZone = zone;
     void run(async () => {
-      try {
-        await user.update({ firstName, lastName: last.trim() });
-      } catch (err) {
-        console.error("Saving profile failed:", err);
-        return false;
+      if (nameChanged) {
+        try {
+          await user.update({ firstName, lastName: last.trim() });
+        } catch (err) {
+          console.error("Saving profile failed:", err);
+          return false;
+        }
       }
-      return onSaveName(firstName);
+      return onSaveProfile(fields);
     });
   };
 
@@ -268,6 +307,43 @@ function ProfilePane({ onSaveName }: Readonly<{ onSaveName: Props["onSaveName"] 
       <p className="field-hint">
         {partner ? partner : "Your partner"} sees your first name on shared goals, tasks and plans.
       </p>
+
+      <fieldset className="settings-place">
+        <legend className="field-label">Where do you live?</legend>
+        <div className="field-row">
+          <div className="field">
+            <label htmlFor="set-city">City</label>
+            <input
+              id="set-city"
+              list="set-city-list"
+              value={city}
+              maxLength={60}
+              placeholder="e.g. Rome"
+              autoComplete="address-level2"
+              onChange={(e) => pickCity(e.target.value)}
+            />
+            <datalist id="set-city-list">
+              {cities.map((c) => (
+                <option key={c.city} value={c.city} />
+              ))}
+            </datalist>
+          </div>
+          <div className="field">
+            <label htmlFor="set-zone">Time zone</label>
+            <select id="set-zone" value={zone} onChange={(e) => setZone(e.target.value)}>
+              {zones.map((z) => (
+                <option key={z} value={z}>
+                  {zoneLabel(z)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <p className="field-hint">
+          {partner ? partner : "Your partner"} sees your city and local time, so you can plan across
+          time zones.
+        </p>
+      </fieldset>
       <SaveButton busy={busy} disabled={!changed || !first.trim()} />
     </form>
   );
@@ -410,6 +486,11 @@ function PartnerPane({
                 {m.userId === myUserId && <span className="settings-you"> (you)</span>}
               </strong>
               <span>{m.role === "owner" ? "Started the space" : "Joined with an invite code"}</span>
+              {(m.homeCity || m.timeZone) && (
+                <span className="settings-member-place">
+                  {[m.homeCity, m.timeZone && zoneLabel(m.timeZone)].filter(Boolean).join(" · ")}
+                </span>
+              )}
             </span>
           </li>
         ))}

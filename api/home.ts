@@ -35,6 +35,8 @@ export async function GET(req: Request) {
         .select({
           userId: members.clerkUserId,
           displayName: members.displayName,
+          homeCity: members.homeCity,
+          timeZone: members.timeZone,
           role: members.role,
         })
         .from(members)

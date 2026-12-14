@@ -109,6 +109,15 @@ fieldset.settings-form,
   font-size: 14px;
   font-weight: 600;
 }
+/* Profile: where you live (city + time zone) */
+.settings-place {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.settings-place legend {
+  margin-bottom: 8px;
+}
 
 /* Profile photo */
 .settings-photo {

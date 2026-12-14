@@ -16,7 +16,9 @@ import { logActivity } from "./_lib/activity.js";
 //   POST   { type: "win" | "checkin", ... }
 //   PATCH  { type: "win", id, ... }
 //          { type: "space", name?, checkInDay?, checkInEvery? }
-//          { type: "member", displayName }   your name, as your partner sees it
+//          { type: "member", displayName?, homeCity?, timeZone? }
+//            you, as your partner sees you: your name, the city you live in and
+//            its IANA time zone ("Europe/Rome"); null clears city or zone
 //   DELETE ?type=win|checkin&id=...
 // The milestones table and spaces.focus stay in the database (no data is
 // dropped) but nothing reads or writes them since the roadmap and focus were removed.
@@ -150,16 +152,46 @@ async function editSpace(me: Me, b: Body) {
   });
 }
 
-/* You in this space: the name your partner sees */
+/* You in this space: your name, city and time zone, as your partner sees them */
+
+// A real IANA zone name ("Europe/Rome"); Intl throws on anything else.
+const isTimeZone = (v: unknown): v is string => {
+  if (typeof v !== "string" || !v) return false;
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: v });
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 async function editMember(me: Me, b: Body) {
-  const displayName = str(b.displayName, 40);
-  if (displayName === undefined) return bad("displayName must be 1-40 characters");
-  await db
+  const set: Partial<typeof members.$inferInsert> = {};
+  if ("displayName" in b) {
+    const displayName = str(b.displayName, 40);
+    if (displayName === undefined) return bad("displayName must be 1-40 characters");
+    set.displayName = displayName;
+  }
+  if ("homeCity" in b) {
+    const clear = b.homeCity === null || b.homeCity === "";
+    const homeCity = clear ? null : str(b.homeCity, 60);
+    if (homeCity === undefined) return bad("homeCity must be 1-60 characters or null");
+    set.homeCity = homeCity;
+  }
+  if ("timeZone" in b) {
+    if (b.timeZone !== null && !isTimeZone(b.timeZone))
+      return bad("timeZone must be an IANA time zone name, like Europe/Rome, or null");
+    set.timeZone = b.timeZone;
+  }
+  if (!Object.keys(set).length) return bad("nothing to change");
+  const [m] = await db
     .update(members)
-    .set({ displayName })
-    .where(and(eq(members.spaceId, me.spaceId), eq(members.clerkUserId, me.clerkUserId)));
-  return json({ member: { displayName } });
+    .set(set)
+    .where(and(eq(members.spaceId, me.spaceId), eq(members.clerkUserId, me.clerkUserId)))
+    .returning();
+  return json({
+    member: { displayName: m.displayName, homeCity: m.homeCity, timeZone: m.timeZone },
+  });
 }
 
 export async function POST(req: Request) {

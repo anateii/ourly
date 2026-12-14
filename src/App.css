@@ -1097,10 +1097,6 @@
   font-size: 15px;
   font-weight: 600;
 }
-.event-when {
-  font-size: 13px;
-  color: var(--muted);
-}
 .empty {
   padding: 20px;
   border-radius: 14px;
