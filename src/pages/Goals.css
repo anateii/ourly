@@ -230,18 +230,6 @@
   background: var(--sage);
   transition: width 300ms var(--ease);
 }
-.goal-steps-line {
-  margin-top: -4px;
-  font-size: 13px;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.goal-next-step {
-  color: var(--text-2);
-  font-weight: 600;
-}
 .link-btn {
   min-height: 24px;
   padding: 0;
