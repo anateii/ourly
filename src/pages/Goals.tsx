@@ -25,6 +25,7 @@ export default function Goals({
   onCreate,
   onEdit,
   onFeature,
+  onStart,
   onComplete,
 }: Readonly<{
   goals: readonly Goal[];
@@ -32,6 +33,7 @@ export default function Goals({
   onCreate: (g: Omit<Goal, "id">) => void;
   onEdit: (id: string, edits: GoalEdits) => void;
   onFeature: (id: string) => void;
+  onStart: (id: string, started: boolean) => void;
   onComplete: (id: string) => void;
 }>) {
   const [filter, setFilter] = useState<Filter>("All");
@@ -122,6 +124,7 @@ export default function Goals({
               steps={steps.get(g.id)}
               onEdit={openDialog}
               onFeature={onFeature}
+              onStart={onStart}
               onComplete={onComplete}
             />
           ))}
