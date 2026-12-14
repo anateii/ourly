@@ -172,6 +172,9 @@ export const goals = pgTable(
     savedCents: integer("saved_cents").notNull().default(0),
     targetCents: integer("target_cents"), // null = not a savings goal
     featured: boolean("featured").notNull().default(false), // the "next adventure" card on Home
+    // Set when the goal is featured or marked started; null = not started by hand.
+    // Linked tasks can also make a goal "In progress" (see goalStatus()).
+    startedAt: timestamp("started_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
