@@ -23,8 +23,6 @@ export default function Goals({
   goals,
   steps,
   onCreate,
-  onAddStep,
-  onToggleStep,
   onEdit,
   onFeature,
   onComplete,
@@ -32,8 +30,6 @@ export default function Goals({
   goals: readonly Goal[];
   steps: ReadonlyMap<string, GoalSteps>; // by goal id
   onCreate: (g: Omit<Goal, "id">) => void;
-  onAddStep: (goal: Goal, title: string) => Promise<unknown>;
-  onToggleStep: (taskId: string) => void;
   onEdit: (id: string, edits: GoalEdits) => void;
   onFeature: (id: string) => void;
   onComplete: (id: string) => void;
@@ -165,11 +161,8 @@ export default function Goals({
       <NewGoalDialog
         ref={dialogRef}
         goal={editing}
-        steps={editing ? steps.get(editing.id) : undefined}
         onCreate={onCreate}
         onEdit={onEdit}
-        onAddStep={onAddStep}
-        onToggleStep={onToggleStep}
       />
     </>
   );
