@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "db:migrate:prod": "DB_TARGET=production drizzle-kit migrate"
   },
   "dependencies": {
     "@clerk/backend": "^3.26.2",
