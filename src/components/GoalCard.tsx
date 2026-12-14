@@ -1,7 +1,6 @@
 import { Check, Star } from "lucide-react";
 import type { Goal } from "../types";
 import {
-  canUnstart,
   categoryIcons,
   goalProgress,
   goalStatus,
@@ -24,14 +23,12 @@ export default function GoalCard({
   steps,
   onEdit,
   onFeature,
-  onStart,
   onComplete,
 }: Readonly<{
   goal: Goal;
   steps?: GoalSteps;
   onEdit: (goal: Goal) => void;
   onFeature: (id: string) => void;
-  onStart: (id: string, started: boolean) => void;
   onComplete: (id: string) => void;
 }>) {
   const { name } = usePeople();
@@ -75,12 +72,6 @@ export default function GoalCard({
                 onSelect: () => onFeature(goal.id),
                 disabled: goal.featured,
               },
-              ...(status === "Not started"
-                ? [{ label: "Mark as started", onSelect: () => onStart(goal.id, true) }]
-                : []),
-              ...(canUnstart(goal, steps)
-                ? [{ label: "Mark as not started", onSelect: () => onStart(goal.id, false) }]
-                : []),
               {
                 label: "Mark as completed",
                 onSelect: () => onComplete(goal.id),

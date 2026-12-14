@@ -18,7 +18,6 @@ export interface ApiGoal {
   savedCents: number;
   targetCents: number | null;
   featured: boolean;
-  startedAt: string | null; // ISO time; set once featured or marked started
 }
 
 // What GET /api/home returns in `members`.
@@ -64,7 +63,6 @@ export const fromApiGoal = (
   image: g.image ?? undefined,
   targetDate: g.targetDate ?? undefined,
   featured: g.featured,
-  startedAt: g.startedAt ?? undefined,
 });
 
 // The reverse, for POST /api/goals when the New goal dialog submits.
@@ -138,22 +136,14 @@ export const goalSteps = (
 
 // Goals with steps go by them. Older goals without any keep their stored
 // step counts (a goal marked complete with none counts as 1 of 1).
-// Otherwise a goal that was featured or marked started (startedAt) is in progress.
 export const goalStatus = (g: Goal, s?: GoalSteps): GoalStatus => {
   if (s?.total) {
     if (s.done === s.total) return "Completed";
-    return s.started || g.startedAt ? "In progress" : "Not started";
+    return s.started ? "In progress" : "Not started";
   }
   if (g.stepsTotal > 0 && g.stepsDone >= g.stepsTotal) return "Completed";
-  return g.stepsDone > 0 || g.startedAt ? "In progress" : "Not started";
+  return g.stepsDone > 0 ? "In progress" : "Not started";
 };
-
-// "Mark as not started" undoes only a start by hand: not on the goal on Home,
-// and not when linked tasks have started it.
-export const canUnstart = (g: Goal, s?: GoalSteps) =>
-  !!g.startedAt &&
-  !g.featured &&
-  goalStatus({ ...g, startedAt: undefined }, s) === "Not started";
 
 // Rounded down, so it only shows 100% once everything is done.
 export const goalProgress = (g: Goal, s?: GoalSteps) => {
