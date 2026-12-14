@@ -738,10 +738,6 @@ export default function App() {
       )
       .catch((err) => console.error("Saving goal failed:", err));
 
-  // A step is a task linked to the goal, with no day: it waits under Someday.
-  const addStep = (goal: Goal, title: string) =>
-    createTask({ title, owner: goal.owner, dueAt: null, goalId: goal.id });
-
   // A goal with steps completes by finishing the open ones (with Undo).
   // Otherwise: complete immediately, save in the background, restore if it fails.
   const completeGoal = (id: string) => {
@@ -837,8 +833,6 @@ export default function App() {
                 goals={goals}
                 steps={steps}
                 onCreate={createGoal}
-                onAddStep={addStep}
-                onToggleStep={toggleTask}
                 onEdit={editGoal}
                 onFeature={featureGoal}
                 onComplete={completeGoal}

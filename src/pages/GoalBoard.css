@@ -49,6 +49,10 @@
   --tint: var(--amber);
   --tint-soft: var(--amber-soft);
 }
+.gb-tint-rose {
+  --tint: var(--rose);
+  --tint-soft: var(--rose-soft);
+}
 
 .gb-small {
   font-size: 13px;
