@@ -701,42 +701,20 @@ export default function App() {
       .catch((err) => console.error("Creating goal failed:", err));
 
   // Show it on Home immediately, save in the background, undo if the save fails.
-  // Featuring also starts the goal (the API keeps an earlier start time).
   const featureGoal = (id: string) => {
     const previous = goals.find((g) => g.featured)?.id;
     if (previous === id) return;
-    const startedBefore = goals.find((g) => g.id === id)?.startedAt;
-    const setFeatured = (featuredId: string | undefined, startedAt: string | undefined) =>
+    const setFeatured = (featuredId?: string) =>
       setGoals((gs) =>
-        gs.map((g) => ({
-          ...g,
-          featured: g.id === featuredId,
-          startedAt: g.id === id ? startedAt : g.startedAt,
-        })),
+        gs.map((g) => ({ ...g, featured: g.id === featuredId })),
       );
-    setFeatured(id, startedBefore ?? new Date().toISOString());
+    setFeatured(id);
     api("/goals", {
       method: "PATCH",
       body: JSON.stringify({ id, featured: true }),
     }).catch((err) => {
       console.error("Featuring goal failed:", err);
-      setFeatured(previous, startedBefore);
-    });
-  };
-
-  // "Mark as started" / "Mark as not started": change it now, restore if the save fails.
-  const startGoal = (id: string, started: boolean) => {
-    const before = goals.find((g) => g.id === id);
-    if (!before) return;
-    const setStartedAt = (startedAt: string | undefined) =>
-      setGoals((gs) => gs.map((g) => (g.id === id ? { ...g, startedAt } : g)));
-    setStartedAt(started ? (before.startedAt ?? new Date().toISOString()) : undefined);
-    api("/goals", {
-      method: "PATCH",
-      body: JSON.stringify({ id, started }),
-    }).catch((err) => {
-      console.error("Starting goal failed:", err);
-      setStartedAt(before.startedAt);
+      setFeatured(previous);
     });
   };
 
@@ -857,7 +835,6 @@ export default function App() {
                 onCreate={createGoal}
                 onEdit={editGoal}
                 onFeature={featureGoal}
-                onStart={startGoal}
                 onComplete={completeGoal}
               />
             )}

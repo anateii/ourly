@@ -62,5 +62,4 @@ export interface Goal {
   image?: string;
   targetDate?: string; // "YYYY-MM-DD", drives the countdown on Home
   featured?: boolean; // shown as the "next adventure" card on Home
-  startedAt?: string; // ISO time it was featured or marked started
 }

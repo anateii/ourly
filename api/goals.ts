@@ -47,7 +47,6 @@ const toClient = (g: typeof goals.$inferSelect) => ({
   savedCents: g.savedCents,
   targetCents: g.targetCents,
   featured: g.featured,
-  startedAt: g.startedAt, // set once featured or marked started
 });
 
 /* Goal cards: the cards on a goal's own page. They share this endpoint (the
@@ -373,8 +372,7 @@ type GoalChanges = { [K in keyof GoalInsert]?: GoalInsert[K] | SQL };
 // { id, title?, category?, ownerUserId?: string | null, travellerUserId?: string | null,
 //   nextStep?: string | null,
 //   targetDate?: "YYYY-MM-DD" | null, imageUrl?: url from /api/photos | null,
-//   featured?: true, completed?: true, started?: boolean }
-// Featuring a goal also starts it. started: false is refused on the featured goal.
+//   featured?: true, completed?: true }
 export async function PATCH(req: Request) {
   const { me, error } = await auth(req);
   if (error) return error;
@@ -387,7 +385,7 @@ export async function PATCH(req: Request) {
   const mine = and(eq(goals.id, body.id), eq(goals.spaceId, me.spaceId));
 
   const [existing] = await db
-    .select({ id: goals.id, imageUrl: goals.imageUrl, featured: goals.featured })
+    .select({ id: goals.id, imageUrl: goals.imageUrl })
     .from(goals)
     .where(mine);
   if (!existing) return json({ error: "Goal not found" }, 404);
@@ -433,15 +431,6 @@ export async function PATCH(req: Request) {
     if ("error" in image) return json({ error: image.error }, 400);
     changes.imageUrl = image.path;
   }
-  // Keep the first start time; only "Mark as not started" clears it.
-  const startNow = sql`coalesce(${goals.startedAt}, now())`;
-  if ("started" in body) {
-    if (typeof body.started !== "boolean")
-      return json({ error: "started must be true or false" }, 400);
-    if (!body.started && (existing.featured || body.featured === true))
-      return json({ error: "The goal on Home stays started" }, 400);
-    changes.startedAt = body.started ? startNow : null;
-  }
   if (body.completed === true) {
     const total = sql`greatest(${goals.stepsTotal}, 1)`;
     Object.assign(changes, { stepsTotal: total, stepsDone: total, nextStep: null });
@@ -454,7 +443,7 @@ export async function PATCH(req: Request) {
         .update(goals)
         .set({ featured: false })
         .where(and(eq(goals.spaceId, me.spaceId), eq(goals.featured, true))),
-      db.update(goals).set({ featured: true, startedAt: startNow }).where(mine),
+      db.update(goals).set({ featured: true }).where(mine),
     ]);
   }
 
